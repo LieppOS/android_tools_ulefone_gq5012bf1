@@ -7,6 +7,7 @@
  *
  *   normal     regular session, TEMPLATE_RECORD, CONTROL_AE_TARGET_FPS_RANGE=[min,max]
  *   highspeed  constrained high-speed session (setRepeatingBurst of the HS request list)
+ *   hfps=req   set hfpsMode=1 only in the repeating request, not as a session parameter
  *   hfps=1     also set the MediaTek vendor tag com.mediatek.streamingfeature.hfpsMode=1
  *              as a session parameter and in every request (what the stock app does
  *              for its 60 fps video mode)
@@ -94,10 +95,11 @@ public final class CamBench {
         final int fMin = Integer.parseInt(a[3]), fMax = Integer.parseInt(a[4]);
         final int seconds = Integer.parseInt(a[5]);
         final boolean hs = a[6].equals("highspeed");
-        boolean hfps = false, encode = false, noPreview = false;
+        boolean hfps = false, hfpsReqOnly = false, encode = false, noPreview = false;
         int pw = w, ph = h;
         for (int i = 7; i < a.length; i++) {
             if (a[i].equals("hfps=1")) hfps = true;
+            if (a[i].equals("hfps=req")) hfpsReqOnly = true;
             if (a[i].equals("encode")) encode = true;
             if (a[i].equals("nopreview")) noPreview = true;
             if (a[i].startsWith("preview=")) {
@@ -226,6 +228,7 @@ public final class CamBench {
                         System.out.println("ERROR session configure failed"); configured.countDown(); }
                 });
         sc.setSessionParameters(rb.build());
+        if (hfpsReqOnly) rb.set(HFPS_MODE, new int[]{1});   // after the session parameters
         d.createCaptureSession(sc);
         if (!configured.await(15, TimeUnit.SECONDS) || sess[0] == null) {
             System.out.println("ERROR no session");
